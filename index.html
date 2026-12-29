@@ -59,12 +59,12 @@
 
     const fail = text => { loading.style.display = "grid"; bar.parentElement.style.display = "none"; message.textContent = text; };
     const script = document.createElement("script");
-    script.src = "Build/web.loader.js?v=202612291713";
+    script.src = "Build/web.loader.js?v=202612291733";
     script.onerror = () => fail("The game could not be downloaded. Check the connection and reload the page.");
     script.onload = () => createUnityInstance(canvas, {
-      dataUrl: "Build/web.data.unityweb?v=202612291713",
-      frameworkUrl: "Build/web.framework.js.unityweb?v=202612291713",
-      codeUrl: "Build/web.wasm.unityweb?v=202612291713",
+      dataUrl: "Build/web.data.unityweb?v=202612291733",
+      frameworkUrl: "Build/web.framework.js.unityweb?v=202612291733",
+      codeUrl: "Build/web.wasm.unityweb?v=202612291733",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "The Unseen",
       productName: "The Unseen",
