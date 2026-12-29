@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>The Unseen</title>
   <link rel="icon" href="data:,">
   <style>
     html, body { margin: 0; height: 100%; background: #050403; overflow: hidden; }
-    canvas { display: block; width: 100vw; height: 100vh; outline: none; background: #050403; }
+    canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; outline: none; background: #050403; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+    #turn { display: none; position: fixed; inset: 0; z-index: 2; place-content: center; justify-items: center; gap: 22px; text-align: center; color: #cdb78a; font: 20px/1.5 Georgia, "Times New Roman", serif; background: #050403; }
+    #turn div { width: 34px; height: 60px; border: 2px solid; border-radius: 6px; transform: rotate(90deg); }
+    @media (orientation: portrait) and (pointer: coarse) { #turn { display: grid; } }
     #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 20px; justify-items: center; color: #cdb78a; font: 18px Georgia, "Times New Roman", serif; background: #050403; }
     #track { width: min(260px, 60vw); height: 2px; background: #2a241a; }
     #bar { width: 0; height: 100%; background: #cdb78a; }
@@ -17,6 +20,7 @@
 <body>
   <canvas id="unity-canvas" tabindex="-1"></canvas>
   <div id="loading"><div id="message" role="status">Loading</div><div id="track"><div id="bar"></div></div></div>
+  <div id="turn" role="status"><div></div>Turn your phone sideways to play.</div>
   <script>
     const canvas = document.getElementById("unity-canvas");
     const loading = document.getElementById("loading"), message = document.getElementById("message"), bar = document.getElementById("bar");
@@ -36,22 +40,32 @@
       for (const type of ["keydown", "mousedown"]) document.addEventListener(type, event => { if (event.key !== "Escape") ask(); }, true);
     }
 
+    // A phone has little room to spare, so the first tap hides the browser's bars where that is allowed.
+    const phone = matchMedia("(pointer: coarse)").matches;
+    if (phone) addEventListener("touchend", () => {
+      const whole = document.documentElement.requestFullscreen?.({ navigationUI: "hide" });
+      whole?.then(() => screen.orientation?.lock?.("landscape")).catch(() => {});
+    }, { once: true });
+    document.addEventListener("contextmenu", event => event.preventDefault());
+
     const fail = text => { loading.style.display = "grid"; bar.parentElement.style.display = "none"; message.textContent = text; };
     const script = document.createElement("script");
-    script.src = "Build/web.loader.js?v=202612291619";
+    script.src = "Build/web.loader.js?v=202612291713";
     script.onerror = () => fail("The game could not be downloaded. Check the connection and reload the page.");
     script.onload = () => createUnityInstance(canvas, {
-      dataUrl: "Build/web.data.unityweb?v=202612291619",
-      frameworkUrl: "Build/web.framework.js.unityweb?v=202612291619",
-      codeUrl: "Build/web.wasm.unityweb?v=202612291619",
+      dataUrl: "Build/web.data.unityweb?v=202612291713",
+      frameworkUrl: "Build/web.framework.js.unityweb?v=202612291713",
+      codeUrl: "Build/web.wasm.unityweb?v=202612291713",
       streamingAssetsUrl: "StreamingAssets",
       companyName: "The Unseen",
       productName: "The Unseen",
       productVersion: "1.0",
+      // Phones have very dense screens; drawing every dot would be slow and look the same.
+      devicePixelRatio: phone ? Math.min(devicePixelRatio, 1.5) : devicePixelRatio,
       showBanner: (text, type) => (type === "error" ? console.error : console.warn)(text),
     }, progress => { bar.style.width = 100 * progress + "%"; })
       .then(() => { loading.style.display = "none"; canvas.focus(); })
-      .catch(error => { console.error(error); fail("The game could not start. It needs a recent desktop browser with WebGL 2."); });
+      .catch(error => { console.error(error); fail("The game could not start. It needs a recent browser with WebGL 2."); });
     document.body.appendChild(script);
   </script>
 </body>
