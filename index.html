@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Unseen</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #050403; overflow: hidden; }
+    canvas { display: block; width: 100vw; height: 100vh; outline: none; background: #050403; }
+    #loading { position: fixed; inset: 0; display: grid; place-content: center; gap: 20px; justify-items: center; color: #cdb78a; font: 18px Georgia, "Times New Roman", serif; background: #050403; }
+    #track { width: min(260px, 60vw); height: 2px; background: #2a241a; }
+    #bar { width: 0; height: 100%; background: #cdb78a; }
+    #message { max-width: 34em; padding: 0 24px; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <canvas id="unity-canvas" tabindex="-1"></canvas>
+  <div id="loading"><div id="message" role="status">Loading</div><div id="track"><div id="bar"></div></div></div>
+  <script>
+    const canvas = document.getElementById("unity-canvas");
+    const loading = document.getElementById("loading"), message = document.getElementById("message"), bar = document.getElementById("bar");
+
+    // Browsers refuse to capture the mouse for about a second after Esc, and Unity asks only once.
+    // So a refusal is ignored here, and the next key or click asks again for as long as the game wants the mouse.
+    const capture = canvas.requestPointerLock?.bind(canvas), free = document.exitPointerLock?.bind(document);
+    let wanted = false;
+    const ask = () => {
+      if (!wanted || document.pointerLockElement === canvas) return;
+      try { capture()?.catch?.(() => {}); } catch { }
+    };
+    if (capture) {
+      canvas.requestPointerLock = () => { wanted = true; ask(); };
+      document.exitPointerLock = () => { wanted = false; free(); };
+      document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) wanted = false; });
+      for (const type of ["keydown", "mousedown"]) document.addEventListener(type, event => { if (event.key !== "Escape") ask(); }, true);
+    }
+
+    const fail = text => { loading.style.display = "grid"; bar.parentElement.style.display = "none"; message.textContent = text; };
+    const script = document.createElement("script");
+    script.src = "Build/web.loader.js?v=202612291619";
+    script.onerror = () => fail("The game could not be downloaded. Check the connection and reload the page.");
+    script.onload = () => createUnityInstance(canvas, {
+      dataUrl: "Build/web.data.unityweb?v=202612291619",
+      frameworkUrl: "Build/web.framework.js.unityweb?v=202612291619",
+      codeUrl: "Build/web.wasm.unityweb?v=202612291619",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "The Unseen",
+      productName: "The Unseen",
+      productVersion: "1.0",
+      showBanner: (text, type) => (type === "error" ? console.error : console.warn)(text),
+    }, progress => { bar.style.width = 100 * progress + "%"; })
+      .then(() => { loading.style.display = "none"; canvas.focus(); })
+      .catch(error => { console.error(error); fail("The game could not start. It needs a recent desktop browser with WebGL 2."); });
+    document.body.appendChild(script);
+  </script>
+</body>
+</html>
